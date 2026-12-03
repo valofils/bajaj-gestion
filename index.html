@@ -312,7 +312,8 @@ function chargerPrevision() {
   appel('getPrevisionMois', mois, CODE).then(function (p) {
     function ligne(nom, r) {
       return '<b>' + nom + '</b> : ' + r.joursTravailles + ' jours travaillés' + (r.joursOff ? ' (' + r.joursOff + ' non travaillés)' : '') +
-        ' → attendu ' + mga(r.attenduMois) + (r.recu ? ', déjà reçu ' + mga(r.recu) : '');
+        ' → ' + mga(r.brutMois) + ' − salaire ' + mga(r.salaire) + ' = <b>' + mga(r.attenduMois) + '</b> à verser' +
+        (r.recu ? ', déjà reçu ' + mga(r.recu) : '');
     }
     $('vm-prev').innerHTML = ligne('N°1', p.n1) + '<br>' + ligne('N°2', p.n2);
     $('vm-n1').value = p.n1.resteMois || ''; $('vm-n2').value = p.n2.resteMois || '';
@@ -408,6 +409,8 @@ function chargerTableau(mois) {
     var r1 = d.resultat['N°1'], r2 = d.resultat['N°2'];
     h += '<tr><td>Jours travaillés (mois)</td><td class="n">' + r1.joursTravailles + '</td><td class="n">' + r2.joursTravailles + '</td></tr>';
     h += '<tr><td>Jours non travaillés signalés</td><td class="n">' + r1.joursOff + '</td><td class="n">' + r2.joursOff + '</td></tr>';
+    h += ligne3('Recette brute (jours × ' + mga(d.objectifJour) + ')', r1.brutMois, r2.brutMois);
+    h += ligne3('Salaire gérant (gardé par lui)', -r1.salaire, -r2.salaire);
     h += ligne3('Versement attendu (mois)', r1.attenduMois, r2.attenduMois);
     h += ligne3('Attendu à ce jour', r1.attenduADate, r2.attenduADate);
     h += ligne3('Versement reçu', r1.recu, r2.recu);
@@ -417,7 +420,8 @@ function chargerTableau(mois) {
     h += ligne3('Part des frais communs', -r1.partCommun, -r2.partCommun);
     h += '<tr><td><b>Résultat</b></td><td class="n ' + signe(r1.net) + '"><b>' + mga(r1.net) + '</b></td><td class="n ' + signe(r2.net) + '"><b>' + mga(r2.net) + '</b></td></tr></table>';
     h += '<div class="petit" style="margin-top:6px">Attendu = ' + mga(d.objectifJour) + ' × jours travaillés (tous les jours sauf dimanches et jours signalés, à partir du ' +
-      dateFr(d.debutExploitation) + '). Le gérant verse en fin de mois : un écart négatif en cours de mois est normal. Les frais « Commun » sont partagés en deux.</div></div>';
+      dateFr(d.debutExploitation) + ') moins le salaire fixe du gérant, qu\'il garde avant de verser (le résultat est donc déjà net de salaire : ne pas le saisir aussi en dépense). ' +
+      'Le gérant verse en fin de mois : un écart négatif en cours de mois est normal. Les frais « Commun » sont partagés en deux.</div></div>';
 
     h += '<div class="carte"><h2>Jours travaillés</h2><div class="cal">' +
       ['L','M','M','J','V','S','D'].map(function (j) { return '<div class="petit" style="text-align:center">' + j + '</div>'; }).join('');

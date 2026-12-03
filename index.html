@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Bajaj – Gestion</title>
+<style>
+  :root { --fond:#f6f5f1; --carte:#fff; --texte:#1f2328; --doux:#6b7280; --ligne:#e5e2da;
+          --accent:#b45309; --accent-clair:#fef3c7; --vert:#15803d; --rouge:#b91c1c; --bleu:#1d4ed8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--fond);
+         color:var(--texte); font-size:16px; -webkit-text-size-adjust:100%; }
+  header { background:var(--accent); color:#fff; padding:12px 16px 0; position:sticky; top:0; z-index:5; }
+  header h1 { margin:0 0 2px; font-size:18px; }
+  header .qui { font-size:12px; opacity:.85; }
+  nav { display:flex; gap:4px; margin-top:10px; }
+  nav button { flex:1; background:transparent; color:#fff; border:0; padding:10px 4px; font-size:15px;
+               border-bottom:3px solid transparent; opacity:.8; }
+  nav button.actif { border-bottom-color:#fff; opacity:1; font-weight:600; }
+  main { max-width:720px; margin:0 auto; padding:14px 12px 80px; }
+  .carte { background:var(--carte); border:1px solid var(--ligne); border-radius:12px; padding:14px; margin-bottom:14px; }
+  .carte h2 { margin:0 0 12px; font-size:16px; }
+  label { display:block; font-size:13px; color:var(--doux); margin:10px 0 4px; }
+  input, select, textarea { width:100%; font:inherit; padding:10px; border:1px solid var(--ligne); border-radius:8px; background:#fff; }
+  textarea { min-height:60px; }
+  .groupe { display:flex; gap:6px; }
+  .groupe button { flex:1; padding:10px 4px; border:1px solid var(--ligne); background:#fff; border-radius:8px; font:inherit; }
+  .groupe button.actif { background:var(--accent-clair); border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .deux { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .btn { width:100%; margin-top:14px; padding:13px; border:0; border-radius:10px; background:var(--accent); color:#fff;
+         font:inherit; font-weight:600; }
+  .btn:disabled { opacity:.5; }
+  .btn.sec { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  .lien { background:none; border:0; color:var(--bleu); font:inherit; font-size:13px; padding:0; }
+  .chiffres { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .chiffre { background:var(--fond); border-radius:10px; padding:10px; }
+  .chiffre .t { font-size:12px; color:var(--doux); }
+  .chiffre .v { font-size:19px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .pos { color:var(--vert); } .neg { color:var(--rouge); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 4px; border-bottom:1px solid var(--ligne); vertical-align:top; }
+  th { font-size:12px; color:var(--doux); font-weight:600; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .barre { height:8px; border-radius:4px; background:var(--accent); }
+  .barre.dep { background:#9ca3af; }
+  .cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+  .jour { border-radius:6px; padding:4px 2px; text-align:center; font-size:11px; background:var(--fond); line-height:1.3; }
+  .jour b { display:block; font-size:12px; }
+  .jour.ok { background:#dcfce7; } .jour.partiel { background:#fef3c7; } .jour.rien { background:#fee2e2; }
+  .jour.futur { opacity:.35; }
+  .statut { font-size:12px; padding:2px 6px; border-radius:10px; white-space:nowrap; }
+  .s-Payée { background:#dcfce7; color:var(--vert); } .s-En.retard, .s-retard { background:#fee2e2; color:var(--rouge); }
+  .s-Partielle { background:#fef3c7; color:var(--accent); } .s-avenir { background:var(--fond); color:var(--doux); }
+  .petit { font-size:12px; color:var(--doux); }
+  .avert { background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; padding:10px; font-size:14px; margin-bottom:12px; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#111827; color:#fff; padding:12px 18px;
+           border-radius:10px; font-size:15px; display:none; max-width:90%; z-index:10; }
+  #toast.err { background:var(--rouge); }
+  .cache { display:none; }
+  .apercu { max-width:100%; max-height:160px; margin-top:8px; border-radius:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bajaj – Gestion des tuk-tuk</h1>
+  <div class="qui" id="qui">Chargement…</div>
+  <nav>
+    <button data-onglet="saisie" class="actif">Saisie</button>
+    <button data-onglet="pret">Prêt</button>
+    <button data-onglet="tableau">Tableau de bord</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ======================= CODE D'ACCÈS ======================= -->
+  <section id="o-code" class="cache">
+    <div class="carte">
+      <h2>Code d'accès</h2>
+      <div class="petit">Saisissez le code donné par le propriétaire (onglet APP_Config du Sheet).</div>
+      <input type="text" inputmode="numeric" id="code-saisie" autocomplete="off" style="margin-top:10px">
+      <button class="btn" id="code-ok">Valider</button>
+    </div>
+  </section>
+
+  <!-- ======================= SAISIE ======================= -->
+  <section id="o-saisie">
+    <div class="carte">
+      <h2>Jour non travaillé</h2>
+      <div class="petit">Les dimanches sont déjà comptés comme repos : ne signalez que les autres jours sans travail.</div>
+      <div class="deux">
+        <div><label>Du</label><input type="date" id="jo-debut"></div>
+        <div><label>Au (inclus)</label><input type="date" id="jo-fin"></div>
+      </div>
+      <label>Tuk-tuk</label>
+      <div class="groupe" id="jo-tuk">
+        <button data-v="N°1">N°1</button>
+        <button data-v="N°2">N°2</button>
+        <button data-v="Les deux">Les deux</button>
+      </div>
+      <label>Motif</label>
+      <select id="jo-motif"></select>
+      <label>Commentaire (facultatif)</label>
+      <input type="text" id="jo-comm" placeholder="ex. embrayage cassé, fête de l'indépendance…">
+      <button class="btn" id="jo-ok">Signaler</button>
+    </div>
+
+    <div class="carte">
+      <h2>Versement du mois</h2>
+      <label>Mois</label>
+      <select id="vm-mois"></select>
+      <div id="vm-prev" class="petit" style="margin-top:8px"></div>
+      <div class="deux">
+        <div><label>Tuk-tuk N°1 (MGA)</label><input type="number" inputmode="numeric" id="vm-n1" min="0"></div>
+        <div><label>Tuk-tuk N°2 (MGA)</label><input type="number" inputmode="numeric" id="vm-n2" min="0"></div>
+      </div>
+      <label>Commentaire (facultatif)</label>
+      <input type="text" id="vm-comm">
+      <button class="btn" id="vm-ok">Enregistrer le versement du mois</button>
+    </div>
+
+    <div class="carte">
+      <h2>Autre opération (dépense, recette)</h2>
+      <label>Type</label>
+      <div class="groupe" id="op-type">
+        <button data-v="Dépense" class="actif">Dépense</button>
+        <button data-v="Recette">Recette</button>
+      </div>
+      <label>Tuk-tuk</label>
+      <div class="groupe" id="op-tuk"></div>
+      <div class="deux">
+        <div><label>Date</label><input type="date" id="op-date"></div>
+        <div><label>Catégorie</label><select id="op-cat"></select></div>
+      </div>
+      <label>Libellé</label>
+      <input type="text" id="op-lib" placeholder="ex. Essence, vidange, plaquettes de frein…">
+      <label>Montant (MGA)</label>
+      <input type="number" inputmode="numeric" id="op-montant" min="0">
+      <label>Pièce justificative (photo de la facture)</label>
+      <input type="file" id="op-fichier" accept="image/*,application/pdf">
+      <img id="op-apercu" class="apercu cache" alt="">
+      <label>Commentaire (facultatif)</label>
+      <textarea id="op-comm"></textarea>
+      <button class="btn" id="op-ok">Enregistrer</button>
+    </div>
+  </section>
+
+  <!-- ======================= PRÊT ======================= -->
+  <section id="o-pret" class="cache">
+    <div class="carte">
+      <h2>Remboursement du prêt</h2>
+      <div id="pret-avert"></div>
+      <div class="chiffres" id="pret-chiffres"></div>
+    </div>
+    <div class="carte">
+      <h2>Enregistrer un remboursement</h2>
+      <div class="deux">
+        <div><label>Date</label><input type="date" id="pp-date"></div>
+        <div><label>Montant (MGA)</label><input type="number" inputmode="numeric" id="pp-montant" min="0"></div>
+      </div>
+      <label>Référence (n° de transaction Mvola, virement…)</label>
+      <input type="text" id="pp-ref">
+      <label>Preuve de paiement (photo, capture)</label>
+      <input type="file" id="pp-fichier" accept="image/*,application/pdf">
+      <label>Commentaire (facultatif)</label>
+      <input type="text" id="pp-comm">
+      <button class="btn" id="pp-ok">Enregistrer le remboursement</button>
+    </div>
+    <div class="carte">
+      <h2>Paiements reçus</h2>
+      <div id="pret-paiements"></div>
+    </div>
+    <div class="carte">
+      <h2>Échéancier</h2>
+      <div id="pret-echeancier"></div>
+    </div>
+  </section>
+
+  <!-- ======================= TABLEAU DE BORD ======================= -->
+  <section id="o-tableau" class="cache">
+    <div class="carte">
+      <label style="margin-top:0">Mois</label>
+      <select id="tb-mois"></select>
+    </div>
+    <div id="tb-contenu"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+var CTX = null;
+var CODE = '';
+try { CODE = localStorage.getItem('bajaj_code') || ''; } catch (e) {}
+var etat = { type: 'Dépense', tuk: 'N°1', joTuk: 'Les deux' };
+
+/* ---------- outils ---------- */
+function $(id) { return document.getElementById(id); }
+function mga(n) { return Math.round(n || 0).toLocaleString('fr-FR').replace(/ /g, ' ') + ' Ar'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+  return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+function dateFr(iso) { if (!iso) return '—'; var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+var MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function moisFr(m) { return MOIS[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4); }
+function signe(n) { return n < 0 ? 'neg' : 'pos'; }
+function toast(msg, err) { var t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, err ? 6000 : 3000); }
+function lienPiece(url) { return url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener">voir</a>' : ''; }
+
+// Hors de Google (GitHub Pages), la page appelle le serveur Apps Script par cette adresse.
+var API_URL = 'https://script.google.com/macros/s/AKfycbz27N_O9X4zbLJh8eyuFFJJVGIJJ3GRg_cyEKjSi1bw18trm1BT2-tpYjnLcQeV52VFmQ/exec';
+
+function appel(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  if (!(window.google && google.script && google.script.run)) {
+    // Sans cookies : Google ne regarde pas les comptes connectés sur le téléphone.
+    return fetch(API_URL, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action: fn, args: args }) })
+      .then(function (r) { if (!r.ok) throw new Error('Serveur injoignable (' + r.status + ').'); return r.json(); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error); return j.data; });
+  }
+  return new Promise(function (ok, ko) {
+    var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { ko(e); });
+    r[fn].apply(r, args);
+  });
+}
+
+/** Lit le fichier choisi ; les photos sont réduites (1600 px, JPEG) pour un envoi rapide. */
+function lireFichier(input) {
+  var f = input.files && input.files[0];
+  if (!f) return Promise.resolve(null);
+  if (!/^image\//.test(f.type)) {
+    if (f.size > 15 * 1024 * 1024) return Promise.reject(new Error('Fichier trop lourd (15 Mo maximum).'));
+    return new Promise(function (ok) { var r = new FileReader();
+      r.onload = function () { ok({ nom: f.name, type: f.type, base64: r.result.split(',')[1] }); }; r.readAsDataURL(f); });
+  }
+  return new Promise(function (ok, ko) {
+    var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function () {
+      var max = 1600, w = img.width, h = img.height, k = Math.min(1, max / Math.max(w, h));
+      var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      ok({ nom: f.name.replace(/\.[^.]+$/, '') + '.jpg', type: 'image/jpeg', base64: c.toDataURL('image/jpeg', 0.82).split(',')[1] });
+    };
+    img.onerror = function () { ko(new Error('Image illisible.')); };
+    img.src = url;
+  });
+}
+
+function occupe(btn, oui, texte) { btn.disabled = oui; if (oui) { btn.dataset.t = btn.textContent; btn.textContent = texte || 'Envoi…'; } else btn.textContent = btn.dataset.t; }
+function erreur(e) {
+  var msg = (e && e.message) || String(e);
+  if (msg.indexOf('CODE_INVALIDE') !== -1) { demanderCode('Code incorrect, réessayez.'); return; }
+  if (msg.indexOf('CODE_BLOQUE') !== -1) { demanderCode('Trop de codes incorrects : réessayez dans 15 minutes.'); return; }
+  if (msg.indexOf('Failed to fetch') !== -1) msg = 'Pas de connexion Internet, ou serveur injoignable.';
+  toast(msg, true);
+}
+
+/* ---------- navigation ---------- */
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll('nav button').forEach(function (x) { x.classList.toggle('actif', x === b); });
+    ['saisie', 'pret', 'tableau'].forEach(function (o) { $('o-' + o).classList.toggle('cache', o !== b.dataset.onglet); });
+    if (b.dataset.onglet === 'pret') chargerPret();
+    if (b.dataset.onglet === 'tableau') chargerTableau($('tb-mois').value);
+    window.scrollTo(0, 0);
+  };
+});
+
+/* ---------- saisie ---------- */
+function groupe(id, valeurs, cle, apres) {
+  var g = $(id);
+  if (valeurs) g.innerHTML = valeurs.map(function (v) { return '<button data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('');
+  g.querySelectorAll('button').forEach(function (b) {
+    b.classList.toggle('actif', b.dataset.v === etat[cle]);
+    b.onclick = function () { etat[cle] = b.dataset.v;
+      g.querySelectorAll('button').forEach(function (x) { x.classList.toggle('actif', x === b); }); if (apres) apres(); };
+  });
+}
+function remplirCategories() {
+  $('op-cat').innerHTML = CTX.categories[etat.type].map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+}
+
+$('op-fichier').onchange = function () {
+  var f = this.files[0], a = $('op-apercu');
+  if (f && /^image\//.test(f.type)) { a.src = URL.createObjectURL(f); a.classList.remove('cache'); } else a.classList.add('cache');
+};
+
+$('jo-debut').onchange = function () { if (!$('jo-fin').value || $('jo-fin').value < this.value) $('jo-fin').value = this.value; };
+
+$('jo-ok').onclick = function () {
+  var b = this; occupe(b, true);
+  appel('enregistrerJoursOff', { debut: $('jo-debut').value, fin: $('jo-fin').value, tuktuk: etat.joTuk,
+    motif: $('jo-motif').value, commentaire: $('jo-comm').value, code: CODE })
+    .then(function (r) { toast(r.nb + ' jour(s) non travaillé(s) signalé(s) ✓'); $('jo-comm').value = ''; chargerPrevision(); })
+    .catch(erreur).then(function () { occupe(b, false); });
+};
+
+/** Mois proposés pour le versement : mois en cours et les deux précédents. */
+function remplirMoisVersement(aujourdhui) {
+  var an = Number(aujourdhui.slice(0, 4)), mo = Number(aujourdhui.slice(5, 7)) - 1, opts = [];
+  for (var i = 0; i < 3; i++) {
+    var d = new Date(an, mo - i, 1), m = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+    opts.push('<option value="' + m + '">' + moisFr(m) + '</option>');
+  }
+  $('vm-mois').innerHTML = opts.join('');
+}
+$('vm-mois').onchange = function () { chargerPrevision(); };
+
+function chargerPrevision() {
+  var mois = $('vm-mois').value; if (!mois) return;
+  $('vm-prev').textContent = 'Calcul…';
+  appel('getPrevisionMois', mois, CODE).then(function (p) {
+    function ligne(nom, r) {
+      return '<b>' + nom + '</b> : ' + r.joursTravailles + ' jours travaillés' + (r.joursOff ? ' (' + r.joursOff + ' non travaillés)' : '') +
+        ' → attendu ' + mga(r.attenduMois) + (r.recu ? ', déjà reçu ' + mga(r.recu) : '');
+    }
+    $('vm-prev').innerHTML = ligne('N°1', p.n1) + '<br>' + ligne('N°2', p.n2);
+    $('vm-n1').value = p.n1.resteMois || ''; $('vm-n2').value = p.n2.resteMois || '';
+  }).catch(erreur);
+}
+
+$('vm-ok').onclick = function () {
+  var b = this; occupe(b, true);
+  appel('enregistrerVersementMois', { mois: $('vm-mois').value, n1: $('vm-n1').value, n2: $('vm-n2').value, commentaire: $('vm-comm').value, code: CODE })
+    .then(function (r) { toast('Versement de ' + moisFr($('vm-mois').value) + ' enregistré ✓'); $('vm-comm').value = ''; chargerPrevision(); })
+    .catch(erreur).then(function () { occupe(b, false); });
+};
+
+$('op-ok').onclick = function () {
+  var b = this; occupe(b, true);
+  lireFichier($('op-fichier')).then(function (fichier) {
+    return appel('enregistrerOperation', { date: $('op-date').value, tuktuk: etat.tuk, type: etat.type, categorie: $('op-cat').value,
+      libelle: $('op-lib').value, montant: $('op-montant').value, commentaire: $('op-comm').value, fichier: fichier, code: CODE });
+  }).then(function (r) {
+    toast('Opération enregistrée ✓' + (r.piece ? ' (pièce envoyée dans Drive)' : ''));
+    ['op-lib', 'op-montant', 'op-comm', 'op-fichier'].forEach(function (id) { $(id).value = ''; });
+    $('op-apercu').classList.add('cache');
+  }).catch(erreur).then(function () { occupe(b, false); });
+};
+
+/* ---------- prêt ---------- */
+function chargerPret() {
+  $('pret-chiffres').innerHTML = '<span class="petit">Chargement…</span>';
+  appel('getPret', CODE).then(function (p) {
+    $('pret-avert').innerHTML = p.premiereEcheance ? '' :
+      '<div class="avert">La date de la 1re mensualité n\'est pas encore renseignée : remplissez <b>PRET_PREMIERE_ECHEANCE</b> dans l\'onglet APP_Config pour voir les retards.</div>';
+    var pct = p.total ? Math.round(100 * p.totalPaye / p.total) : 0;
+    $('pret-chiffres').innerHTML =
+      chiffre('Total à rembourser', mga(p.total), mga(p.capital) + ' + ' + mga(p.interet) + ' d\'intérêt') +
+      chiffre('Mensualité', mga(p.mensualite), p.nbMois + ' mois') +
+      chiffre('Déjà remboursé', mga(p.totalPaye), pct + ' % – ' + p.nbPayees + ' / ' + p.nbMois + ' échéances', 'pos') +
+      chiffre('Reste à payer', mga(p.reste), '') +
+      chiffre('En retard', mga(p.montantEnRetard), '', p.montantEnRetard > 0 ? 'neg' : '') +
+      chiffre('Prochaine échéance', p.prochaine ? mga(p.prochaine.reste) : 'Soldé ✓',
+              p.prochaine ? 'n° ' + p.prochaine.numero + (p.prochaine.date ? ' – ' + dateFr(p.prochaine.date) : '') : '');
+    if (!$('pp-montant').value) $('pp-montant').value = p.prochaine ? p.prochaine.reste : '';
+    $('pret-paiements').innerHTML = p.paiements.length ? '<table><tr><th>Date</th><th class="n">Montant</th><th>Réf.</th><th>Pièce</th><th></th></tr>' +
+      p.paiements.map(function (x) { return '<tr><td>' + dateFr(x.date) + '</td><td class="n">' + mga(x.montant) + '</td><td>' + esc(x.reference) +
+        (x.commentaire ? '<div class="petit">' + esc(x.commentaire) + '</div>' : '') + '</td><td>' + lienPiece(x.piece) +
+        '</td><td><button class="lien" onclick="supprimer(\'paiement\',\'' + esc(x.id) + '\')">suppr.</button></td></tr>'; }).join('') + '</table>'
+      : '<span class="petit">Aucun remboursement enregistré.</span>';
+    $('pret-echeancier').innerHTML = '<table><tr><th>N°</th><th>Échéance</th><th class="n">Dû</th><th class="n">Payé</th><th>Statut</th></tr>' +
+      p.echeances.map(function (e) {
+        var cls = e.statut === 'Payée' ? 's-Payée' : e.statut === 'En retard' ? 's-retard' : e.statut === 'Partielle' ? 's-Partielle' : 's-avenir';
+        return '<tr><td>' + e.numero + '</td><td>' + dateFr(e.date) + '</td><td class="n">' + mga(e.du) + '</td><td class="n">' + mga(e.paye) +
+          '</td><td><span class="statut ' + cls + '">' + e.statut + '</span></td></tr>'; }).join('') + '</table>';
+  }).catch(erreur);
+}
+function chiffre(t, v, sous, cls) {
+  return '<div class="chiffre"><div class="t">' + t + '</div><div class="v ' + (cls || '') + '">' + v + '</div>' +
+    (sous ? '<div class="petit">' + sous + '</div>' : '') + '</div>';
+}
+
+$('pp-ok').onclick = function () {
+  var b = this; occupe(b, true);
+  lireFichier($('pp-fichier')).then(function (fichier) {
+    return appel('enregistrerPaiementPret', { date: $('pp-date').value, montant: $('pp-montant').value,
+      reference: $('pp-ref').value, commentaire: $('pp-comm').value, fichier: fichier, code: CODE });
+  }).then(function () {
+    toast('Remboursement enregistré ✓');
+    ['pp-ref', 'pp-comm', 'pp-fichier', 'pp-montant'].forEach(function (id) { $(id).value = ''; });
+    chargerPret();
+  }).catch(erreur).then(function () { occupe(b, false); });
+};
+
+function supprimer(quoi, id) {
+  if (!confirm('Supprimer cette ligne ? (la photo reste dans Drive)')) return;
+  appel('supprimerLigne', quoi, id, CODE).then(function () {
+    toast('Ligne supprimée'); if (quoi === 'paiement') chargerPret(); else { chargerTableau($('tb-mois').value); chargerPrevision(); }
+  }).catch(erreur);
+}
+
+/* ---------- tableau de bord ---------- */
+$('tb-mois').onchange = function () { chargerTableau(this.value); };
+
+function chargerTableau(mois) {
+  $('tb-contenu').innerHTML = '<div class="carte petit">Chargement…</div>';
+  appel('getTableauDeBord', mois || '', CODE).then(function (d) {
+    $('tb-mois').innerHTML = d.moisDisponibles.map(function (m) {
+      return '<option value="' + m + '"' + (m === d.mois ? ' selected' : '') + '>' + moisFr(m) + '</option>'; }).join('');
+    var h = '';
+
+    h += '<div class="carte"><h2>' + moisFr(d.mois) + ' – total</h2><div class="chiffres">' +
+      chiffre('Recettes', mga(d.totalMois.recettes), '', 'pos') + chiffre('Dépenses', mga(d.totalMois.depenses), '') +
+      chiffre('Résultat', mga(d.totalMois.net), '', signe(d.totalMois.net)) + '</div></div>';
+
+    h += '<div class="carte"><h2>Par tuk-tuk</h2><table><tr><th></th><th class="n">N°1</th><th class="n">N°2</th></tr>';
+    var r1 = d.resultat['N°1'], r2 = d.resultat['N°2'];
+    h += '<tr><td>Jours travaillés (mois)</td><td class="n">' + r1.joursTravailles + '</td><td class="n">' + r2.joursTravailles + '</td></tr>';
+    h += '<tr><td>Jours non travaillés signalés</td><td class="n">' + r1.joursOff + '</td><td class="n">' + r2.joursOff + '</td></tr>';
+    h += ligne3('Versement attendu (mois)', r1.attenduMois, r2.attenduMois);
+    h += ligne3('Attendu à ce jour', r1.attenduADate, r2.attenduADate);
+    h += ligne3('Versement reçu', r1.recu, r2.recu);
+    h += '<tr><td>Écart (reçu − attendu à ce jour)</td><td class="n ' + signe(r1.ecart) + '">' + mga(r1.ecart) + '</td><td class="n ' + signe(r2.ecart) + '">' + mga(r2.ecart) + '</td></tr>';
+    if (r1.recettes !== r1.recu || r2.recettes !== r2.recu) h += ligne3('Autres recettes', r1.recettes - r1.recu, r2.recettes - r2.recu);
+    h += ligne3('Dépenses propres', -r1.depenses, -r2.depenses);
+    h += ligne3('Part des frais communs', -r1.partCommun, -r2.partCommun);
+    h += '<tr><td><b>Résultat</b></td><td class="n ' + signe(r1.net) + '"><b>' + mga(r1.net) + '</b></td><td class="n ' + signe(r2.net) + '"><b>' + mga(r2.net) + '</b></td></tr></table>';
+    h += '<div class="petit" style="margin-top:6px">Attendu = ' + mga(d.objectifJour) + ' × jours travaillés (tous les jours sauf dimanches et jours signalés, à partir du ' +
+      dateFr(d.debutExploitation) + '). Le gérant verse en fin de mois : un écart négatif en cours de mois est normal. Les frais « Commun » sont partagés en deux.</div></div>';
+
+    h += '<div class="carte"><h2>Jours travaillés</h2><div class="cal">' +
+      ['L','M','M','J','V','S','D'].map(function (j) { return '<div class="petit" style="text-align:center">' + j + '</div>'; }).join('');
+    var premier = new Date(Number(d.mois.slice(0,4)), Number(d.mois.slice(5,7)) - 1, 1).getDay();
+    for (var i = 0; i < (premier + 6) % 7; i++) h += '<div></div>';
+    d.calendrier.forEach(function (j) {
+      var cls, txt;
+      if (j.avantDebut) { cls = 'futur'; txt = ''; }
+      else if (j.dimanche) { cls = ''; txt = 'repos'; }
+      else {
+        var nb = (j.off1 ? 0 : 1) + (j.off2 ? 0 : 1);
+        cls = (nb === 2 ? 'ok' : nb === 1 ? 'partiel' : 'rien') + (j.futur ? ' futur' : '');
+        txt = (j.off1 ? '1✗' : '1✓') + ' ' + (j.off2 ? '2✗' : '2✓');
+      }
+      var titre = (j.off1 ? 'N°1 : ' + j.off1 + ' ' : '') + (j.off2 ? 'N°2 : ' + j.off2 : '');
+      h += '<div class="jour ' + cls + '" title="' + esc(titre) + '"><b>' + j.jour + '</b>' + txt + '</div>';
+    });
+    h += '</div><div class="petit" style="margin-top:8px">Vert : les deux travaillent · Jaune : un seul · Rouge : aucun · Gris : dimanche.</div>';
+    if (d.joursOff.length) {
+      h += '<table style="margin-top:10px"><tr><th>Date</th><th>Tuk-tuk</th><th>Motif</th><th></th></tr>' + d.joursOff.map(function (o) {
+        return '<tr><td>' + dateFr(o.date).slice(0, 5) + '</td><td>' + esc(o.tuktuk) + '</td><td>' + esc(o.motif) +
+          (o.commentaire ? '<div class="petit">' + esc(o.commentaire) + '</div>' : '') +
+          '</td><td><button class="lien" onclick="supprimer(\'joursoff\',\'' + esc(o.id) + '\')">suppr.</button></td></tr>'; }).join('') + '</table>';
+    }
+    h += '</div>';
+
+    if (d.parCategorie.length) {
+      var max = d.parCategorie[0].montant;
+      h += '<div class="carte"><h2>Dépenses par catégorie</h2><table>' + d.parCategorie.map(function (c) {
+        return '<tr><td style="width:40%">' + esc(c.categorie) + '</td><td><div class="barre dep" style="width:' + Math.max(3, 100 * c.montant / max) +
+          '%"></div></td><td class="n">' + mga(c.montant) + '</td></tr>'; }).join('') + '</table></div>';
+    }
+
+    h += '<div class="carte"><h2>Depuis le début</h2><div class="chiffres">' +
+      chiffre('Recettes', mga(d.cumul.recettes), '', 'pos') + chiffre('Dépenses d\'exploitation', mga(d.cumul.depenses), '') +
+      chiffre('Dépenses de démarrage', mga(d.cumul.demarrage), 'papiers, déco, GPS…') +
+      chiffre('Résultat cumulé', mga(d.cumul.net), '', signe(d.cumul.net)) + '</div>';
+    if (d.historique.length) {
+      h += '<table style="margin-top:12px"><tr><th>Mois</th><th class="n">Recettes</th><th class="n">Dépenses</th><th class="n">Résultat</th></tr>' +
+        d.historique.slice().reverse().map(function (m) { return '<tr><td>' + moisFr(m.mois) + '</td><td class="n">' + mga(m.recettes) +
+          '</td><td class="n">' + mga(m.depenses) + '</td><td class="n ' + signe(m.net) + '">' + mga(m.net) + '</td></tr>'; }).join('') + '</table>';
+    }
+    h += '</div>';
+
+    h += '<div class="carte"><h2>Opérations du mois (' + d.lignes.length + ')</h2>';
+    h += d.lignes.length ? '<table><tr><th>Date</th><th>Libellé</th><th class="n">Montant</th><th></th></tr>' + d.lignes.map(function (o) {
+      var rec = o.type === 'Recette';
+      return '<tr><td>' + dateFr(o.date).slice(0, 5) + '<div class="petit">' + esc(o.tuktuk) + '</div></td><td>' + esc(o.libelle) +
+        '<div class="petit">' + esc(o.categorie) + (o.commentaire ? ' · ' + esc(o.commentaire) : '') + (o.piece ? ' · ' + lienPiece(o.piece) : '') +
+        '</div></td><td class="n ' + (rec ? 'pos' : '') + '">' + (rec ? '+' : '−') + mga(o.montant) +
+        '</td><td><button class="lien" onclick="supprimer(\'operation\',\'' + esc(o.id) + '\')">suppr.</button></td></tr>'; }).join('') + '</table>'
+      : '<span class="petit">Aucune opération ce mois-ci.</span>';
+    h += '</div>';
+    $('tb-contenu').innerHTML = h;
+  }).catch(erreur);
+}
+function ligne3(t, a, b) { return '<tr><td>' + t + '</td><td class="n">' + mga(a) + '</td><td class="n">' + mga(b) + '</td></tr>'; }
+
+/* ---------- démarrage ---------- */
+function demanderCode(message) {
+  ['saisie', 'pret', 'tableau'].forEach(function (o) { $('o-' + o).classList.add('cache'); });
+  document.querySelector('nav').classList.add('cache');
+  $('o-code').classList.remove('cache');
+  $('qui').textContent = message || 'Code d\'accès requis';
+}
+$('code-ok').onclick = function () {
+  CODE = $('code-saisie').value.trim();
+  try { localStorage.setItem('bajaj_code', CODE); } catch (e) {}
+  demarrer();
+};
+function demarrer() {
+  if (!CODE) { demanderCode(); return; }
+  appel('getContexte', CODE).then(function (c) {
+  CTX = c;
+  $('o-code').classList.add('cache');
+  document.querySelector('nav').classList.remove('cache');
+  document.querySelectorAll('nav button').forEach(function (x) { x.classList.toggle('actif', x.dataset.onglet === 'saisie'); });
+  $('o-saisie').classList.remove('cache');
+  $('qui').textContent = 'Connecté : ' + c.utilisateur;
+  ['jo-debut', 'jo-fin', 'op-date', 'pp-date'].forEach(function (id) { $(id).value = c.aujourdhui; });
+  $('jo-motif').innerHTML = c.motifs.map(function (m) { return '<option>' + esc(m) + '</option>'; }).join('');
+  groupe('jo-tuk', null, 'joTuk');
+  groupe('op-type', null, 'type', remplirCategories);
+  groupe('op-tuk', c.tuktuks, 'tuk');
+  remplirCategories();
+  remplirMoisVersement(c.aujourdhui);
+  chargerPrevision();
+}).catch(erreur);
+}
+demarrer();
+</script>
+</body>
+</html>
